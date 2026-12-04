@@ -26,9 +26,11 @@ def expected_score(rating_a, rating_b):
     return 1 / (1 + 10 ** ((rating_b - rating_a) / 400))
 
 
-def build_ratings(matches: pd.DataFrame, use_per_team_home_adv=False, use_margin=None):
+def build_ratings(matches: pd.DataFrame, use_per_team_home_adv=False, use_margin=None, history=None):
+    """history: pass a list to also get every team's rating after each of
+    its matches, as (date, season, team, rating) tuples (used by the app's
+    rating-history chart). It doesn't change the ratings themselves."""
     ratings = {}
-    history = []
     current_season = None
     home_adjustments = compute_team_home_adjustments(matches) if use_per_team_home_adv else {}
     if use_margin is None:
@@ -61,6 +63,9 @@ def build_ratings(matches: pd.DataFrame, use_per_team_home_adv=False, use_margin
         k = K_FACTOR * (margin_multiplier(m["home_goals"] - m["away_goals"]) if use_margin else 1.0)
         ratings[home] = home_rating + k * (actual_home - expected_home)
         ratings[away] = away_rating + k * ((1 - actual_home) - (1 - expected_home))
+        if history is not None:
+            history.append((m["date"], m["season"], home, ratings[home]))
+            history.append((m["date"], m["season"], away, ratings[away]))
 
     return ratings
 

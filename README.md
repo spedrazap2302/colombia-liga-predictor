@@ -6,11 +6,14 @@ Who will win the Liga BetPlay (Colombia's top football league), and how sure can
 
 ## What's in the app
 
-- **Championship odds:** each team's chance of winning the title, from 100,000 simulated seasons.
-- **Upcoming matches:** win, draw and loss chances for every remaining game.
-- **Elo ratings:** the current strength of all 20 teams.
-- **Simulate one season:** one random, complete version of how the season could end.
-- **Standings:** the real regular-season table.
+- **Cuadrangulares (live):** the road to the final for both groups, the real group tables, every result and remaining fixture with the model's odds, and a *What if…?* simulator where you pick results for the games still to play and watch the tables and title odds update.
+- **Title odds:** each team's chance of winning the title, from 100,000 simulated seasons, plus reach-the-final vs. win-it.
+- **Match predictor:** pick any two teams for win/draw/loss odds, expected goals and a hoverable scoreline heatmap.
+- **Elo ratings:** the current strength of all 20 teams and an interactive ratings-over-time chart.
+- **Simulate a season:** one random, complete version of how the season could end.
+- **Standings:** the real regular-season table with recent form.
+
+Team crests are ESPN's official logos, loaded from ESPN's image CDN (`src/teams.py`).
 
 ## Data
 
@@ -57,6 +60,8 @@ A simple, well-tested model beat every fancier version I tried.
 | `src/predict_match.py` | Expected goals, scoreline grid and win/draw/loss chances |
 | `src/simulate_season.py` | Monte Carlo season, cuadrangulares and final |
 | `src/standings.py` | Regular-season table |
+| `src/cuadrangular.py` | Live group tables, remaining fixtures and the what-if simulation |
+| `src/teams.py` | Full team names, colours and crests |
 | `src/altitude.py`, `src/team_home_advantage.py` | Home-field adjustments |
 | `src/backtest.py`, `src/compare_*.py`, `src/tune_*.py` | The tests behind every modeling decision |
 
