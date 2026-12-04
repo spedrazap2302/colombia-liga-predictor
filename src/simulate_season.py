@@ -495,12 +495,13 @@ def simulate_final_detailed(team_a, team_b, ratings):
     return champion, legs
 
 
-def simulate_one_season_detailed(played, upcoming, ratings, season):
+def simulate_one_season_detailed(played, upcoming, ratings, season, seed=42):
     """Runs one full simulated season and returns every stage of detail,
     for display purposes -- not used in the Monte Carlo loop, which only
-    needs the champion and runs this thousands of times faster without detail."""
-    np.random.seed(42)
-    random.seed(42)
+    needs the champion and runs this thousands of times faster without detail.
+    Pass a different seed to get a different (equally plausible) season."""
+    np.random.seed(seed)
+    random.seed(seed)
     final_table = simulate_regular_season(played, upcoming, ratings, season)
     top_8 = final_table[:8]
 
