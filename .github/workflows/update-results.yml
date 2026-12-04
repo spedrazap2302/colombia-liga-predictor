@@ -1,5 +1,6 @@
 # Every morning, check ESPN for new Liga BetPlay results and save them to
-# data/matches.csv. If anything changed, the file is committed to the repo,
+# data/matches.csv, then recompute the title odds into data/title_odds.json
+# (my portfolio site reads that file). Any changes are committed to the repo,
 # and Streamlit Community Cloud picks up the new commit and refreshes the app.
 name: Update results
 
@@ -27,14 +28,17 @@ jobs:
       - name: Get new results from ESPN
         run: python src/update_results.py
 
+      - name: Recompute the title odds for the portfolio site
+        run: python src/export_odds.py
+
       - name: Save them to the repo (only if something changed)
         run: |
-          if git diff --quiet data/matches.csv; then
-            echo "No new results."
+          git add data/matches.csv data/title_odds.json
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-            git add data/matches.csv
-            git commit -m "Daily results update from ESPN"
+            git commit -m "Daily results and title odds update"
             git push
           fi
