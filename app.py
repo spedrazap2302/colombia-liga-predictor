@@ -42,10 +42,10 @@ html, body, [class*="st-"], .stMarkdown {font-family:'Inter',system-ui,sans-seri
 h1,h2,h3,.display{font-family:'Outfit','Inter',sans-serif !important;letter-spacing:-.01em;}
 .block-container{padding-top:3rem;max-width:1280px;}
 /* tabs */
-.stTabs [data-baseweb="tab-list"]{gap:.35rem;border-bottom:1px solid var(--line);flex-wrap:wrap;}
-.stTabs [data-baseweb="tab"]{background:var(--panel);border:1px solid var(--line);border-bottom:none;
+.stTabs [role="tablist"]{gap:.35rem;justify-content:center;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.stTabs [role="tab"]{background:var(--panel);border:1px solid var(--line);border-bottom:none;
   border-radius:10px 10px 0 0;padding:.55rem 1rem;font-weight:600;transition:all .15s;}
-.stTabs [data-baseweb="tab"]:hover{background:var(--panel2);color:var(--gold);}
+.stTabs [role="tab"]:hover{background:var(--panel2);color:var(--gold);}
 .stTabs [aria-selected="true"]{background:linear-gradient(180deg,#1d2b4a,#16223b);color:var(--gold)!important;}
 /* hero */
 .hero{position:relative;overflow:hidden;border-radius:18px;padding:1.6rem 1.8rem 1.4rem;margin-bottom:1rem;
