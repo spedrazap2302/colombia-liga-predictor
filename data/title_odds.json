@@ -6,15 +6,15 @@
   "odds": [
     {
       "team": "Nacional",
-      "probability": 31.2
+      "probability": 31.3
     },
     {
       "team": "Millonarios",
-      "probability": 26.4
+      "probability": 28.3
     },
     {
       "team": "America",
-      "probability": 13.6
+      "probability": 10.7
     },
     {
       "team": "Santa Fe",
@@ -26,11 +26,11 @@
     },
     {
       "team": "Bucaramanga",
-      "probability": 7.7
+      "probability": 8.5
     },
     {
       "team": "Once Caldas",
-      "probability": 2.2
+      "probability": 2.3
     }
   ]
 }
