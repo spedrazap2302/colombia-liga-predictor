@@ -18,7 +18,7 @@ Team crests are ESPN's official logos, loaded from ESPN's image CDN (`src/teams.
 ## Data
 
 - **2015 to Aug 2026:** every Primera A match (about 4,750), collected by hand from Flashscore into one cleaned file, `data/matches.csv`. I cross-checked it against an external season-totals reference and fixed mislabeled home/away teams, missing matches and duplicates.
-- **Since Aug 2026: updated automatically.** `src/update_results.py` reads the same public JSON data that ESPN's Liga BetPlay scoreboard page loads, converts kickoff times to Colombian time, maps ESPN's team names to ours, and fills new results into the CSV. A GitHub Action runs it every morning and commits any new results, and the app refreshes itself.
+- **Since Aug 2026: updated automatically.** `src/update_results.py` reads the same public JSON data that ESPN's Liga BetPlay scoreboard page loads, converts kickoff times to Colombian time, maps ESPN's team names to ours, and fills new results into the CSV. A GitHub Action checks ESPN's fixture list every 30 minutes during Colombian match hours and runs it as soon as a game has finished that isn't saved yet (plus a catch-up run every morning), so the app refreshes shortly after each match day.
 
 ## How the model works
 
@@ -54,7 +54,8 @@ A simple, well-tested model beat every fancier version I tried.
 |---|---|
 | `app.py` | The Streamlit app |
 | `src/update_results.py` | Gets new results from ESPN and adds them to `data/matches.csv` |
-| `.github/workflows/update-results.yml` | Runs the updater every morning |
+| `.github/workflows/update-results.yml` | Runs the updater after each match day, plus a morning catch-up |
+| `src/check_new_results.py` | Quick check: has a game finished that isn't saved yet? |
 | `src/load_data.py` | Loads the matches and splits played games from fixtures |
 | `src/elo_model.py` | Elo ratings |
 | `src/predict_match.py` | Expected goals, scoreline grid and win/draw/loss chances |

@@ -1,16 +1,29 @@
-# Every morning, check ESPN for new Liga BetPlay results and save them to
-# data/matches.csv, then recompute the title odds into data/title_odds.json
-# (my portfolio site reads that file). Any changes are committed to the repo,
-# and Streamlit Community Cloud picks up the new commit and refreshes the app.
+# Keeps the site up to date after every match day.
+#
+# Every 30 minutes during Colombian match hours (3 PM to 1 AM Colombia time),
+# a quick check reads ESPN's fixture list and only goes on when a game has
+# finished that isn't saved yet. Then it saves the new results to
+# data/matches.csv, recomputes the title odds into data/title_odds.json (my
+# portfolio site reads that file) and commits both. Streamlit Community Cloud
+# picks up the new commit and refreshes the app.
+#
+# A full catch-up run still happens every morning, in case a game finished
+# late or ESPN was slow to mark it final.
 name: Update results
 
 on:
   schedule:
-    - cron: "17 10 * * *"   # 10:17 UTC = 5:17 AM in Colombia, after the night games
-  workflow_dispatch:         # adds a "Run workflow" button on GitHub to run it by hand
+    - cron: "7,37 20-23 * * *"  # 3:07 PM to 6:37 PM Colombia (UTC-5)
+    - cron: "7,37 0-5 * * *"    # 7:07 PM to 12:37 AM Colombia
+    - cron: "17 10 * * *"       # 5:17 AM Colombia: daily catch-up, always runs
+  workflow_dispatch:            # adds a "Run workflow" button on GitHub to run it by hand
 
 permissions:
-  contents: write            # lets the job commit the updated CSV
+  contents: write               # lets the job commit the updated CSV
+
+concurrency:                    # never two updates at once
+  group: update-results
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -22,16 +35,30 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Has a game finished that isn't saved yet?
+        id: check
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event.schedule }}" = "17 10 * * *" ]; then
+            echo "Daily catch-up or manual run: always update."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            python src/check_new_results.py
+          fi
+
       - name: Install packages
+        if: steps.check.outputs.run == 'true'
         run: pip install pandas requests
 
       - name: Get new results from ESPN
+        if: steps.check.outputs.run == 'true'
         run: python src/update_results.py
 
       - name: Recompute the title odds for the portfolio site
+        if: steps.check.outputs.run == 'true'
         run: python src/export_odds.py
 
       - name: Save them to the repo (only if something changed)
+        if: steps.check.outputs.run == 'true'
         run: |
           git add data/matches.csv data/title_odds.json
           if git diff --cached --quiet; then
@@ -39,6 +66,6 @@ jobs:
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Daily results and title odds update"
+            git commit -m "Results and title odds update"
             git push
           fi
