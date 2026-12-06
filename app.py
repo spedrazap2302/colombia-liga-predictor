@@ -249,16 +249,18 @@ with tabs[0]:
         # ---- bracket overview
         def bracket_group(stage):
             tbl = group_table(live[stage])
-            ranked = sorted(live[stage]["teams"], key=lambda t: -final_pct[t])
+            ranked = tbl["team"].tolist()  # same order as the real group table
+            fav = max(ranked, key=lambda t: final_pct[t])  # most likely to reach the final
             pts = dict(zip(tbl["team"], tbl["Pts"]))
             rows = []
             for i, t in enumerate(ranked):
                 p = final_pct[t]
+                hot = t == fav
                 tip = f"{full_name(t)}: {pts[t]} pts now · {p:.1f}% to win the group · {title_pct.get(t, 0):.1f}% to win the title"
                 rows.append(f"""<div class="bteam {'lead' if i == 0 else ''}" title="{escape(tip)}">{crest(t, 30)}
                   <div style="flex:1;min-width:0"><div class="nm">{escape(t)}{' <span class="seed" title="Seed: wins ties on points (punto invisible)">★</span>' if t == live[stage]['teams'][0] else ''}</div>
-                  {bar(p, GOLD if i == 0 else BLUE)}</div><div class="pts">{pts[t]} pts</div><div class="pct" style="color:{GOLD if i == 0 else 'var(--text)'}">{p:.0f}%</div></div>""")
-            return f'<div class="bgroup card"><h4>Group {stage[-1]}<small>chance to reach the final</small></h4>{"".join(rows)}</div>'
+                  {bar(p, GOLD if hot else BLUE)}</div><div class="pts">{pts[t]} pts</div><div class="pct" style="color:{GOLD if hot else 'var(--text)'}">{p:.0f}%</div></div>""")
+            return f'<div class="bgroup card"><h4>Group {stage[-1]}<small>points · chance to reach the final</small></h4>{"".join(rows)}</div>'
 
         fa = max(live["group_A"]["teams"], key=lambda t: final_pct[t])
         fb = max(live["group_B"]["teams"], key=lambda t: final_pct[t])
@@ -269,7 +271,7 @@ with tabs[0]:
           <div class="note">Most likely final today. Group winners meet home and away; the bars show each team's chance to get there.</div></div>"""
 
         st.html('<div class="section-title">The road to the final</div>'
-                '<div class="section-sub">Hover any team for its points, its chance to win the group and its title odds.</div>'
+                '<div class="section-sub">Teams are in table order. The % is each team’s chance to win the group and reach the final, so a team with a game in hand or an easier last match can be more likely than the team above it. Hover for title odds.</div>'
                 f'<div class="bracket">{bracket_group("group_A")}{final_html}{bracket_group("group_B")}</div>')
 
         # ---- group tables
