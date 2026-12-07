@@ -1,36 +1,36 @@
 {
   "season": "2026-II",
-  "updated": "2026-12-06",
-  "latest_result": "2026-12-05",
+  "updated": "2026-12-07",
+  "latest_result": "2026-12-06",
   "simulations": 100000,
   "odds": [
     {
-      "team": "Nacional",
-      "probability": 31.3
-    },
-    {
       "team": "Millonarios",
-      "probability": 28.3
-    },
-    {
-      "team": "America",
-      "probability": 10.7
-    },
-    {
-      "team": "Santa Fe",
-      "probability": 9.8
+      "probability": 30.7
     },
     {
       "team": "Medellin",
-      "probability": 9.1
+      "probability": 25.2
+    },
+    {
+      "team": "Santa Fe",
+      "probability": 11.9
+    },
+    {
+      "team": "America",
+      "probability": 11.8
+    },
+    {
+      "team": "Nacional",
+      "probability": 9.6
     },
     {
       "team": "Bucaramanga",
-      "probability": 8.5
+      "probability": 9.3
     },
     {
       "team": "Once Caldas",
-      "probability": 2.3
+      "probability": 1.5
     }
   ]
 }
