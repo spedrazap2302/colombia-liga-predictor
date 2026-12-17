@@ -1,16 +1,12 @@
 {
   "season": "2026-II",
-  "updated": "2026-12-16",
-  "latest_result": "2026-12-13",
+  "updated": "2026-12-17",
+  "latest_result": "2026-12-16",
   "simulations": 100000,
   "odds": [
     {
-      "team": "Bucaramanga",
-      "probability": 95.2
-    },
-    {
       "team": "Santa Fe",
-      "probability": 4.8
+      "probability": 100.0
     }
   ]
 }
