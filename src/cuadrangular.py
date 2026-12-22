@@ -134,3 +134,34 @@ def simulate_rest(live, ratings, home_adjustments, fixed=None, n=20000, seed=7):
     out = pd.DataFrame(rows)
     out["title_%"] = out["team"].map(lambda t: (champion == t).mean() * 100)
     return out
+
+
+def season_champion(played, season):
+    """Once both legs of a season's final are in the data, returns
+    {"champion", "runner_up", "legs", "aggregate", "penalties"}; otherwise None.
+
+    legs: list of (home, away, home_goals, away_goals) in date order.
+    aggregate: {team: goals over both legs}. penalties is True when the tie
+    was level and settled by the penalty_winner column. Works for any season
+    whose final rows have stage "final" (cuadrangular or knockout format)."""
+    rows = played[(played["season"] == season) & (played["stage"] == "final")].sort_values("date")
+    if len(rows) < 2:
+        return None
+    legs = [(m.home_team, m.away_team, int(m.home_goals), int(m.away_goals)) for m in rows.itertuples()][:2]
+    agg = {}
+    for h, a, hg, ag in legs:
+        agg[h] = agg.get(h, 0) + hg
+        agg[a] = agg.get(a, 0) + ag
+    if len(agg) != 2:
+        return None
+    t1, t2 = list(agg)
+    penalties = agg[t1] == agg[t2]
+    if not penalties:
+        champ = t1 if agg[t1] > agg[t2] else t2
+    else:
+        pw = [p for p in rows.get("penalty_winner", pd.Series(dtype=object)) if isinstance(p, str) and p in agg]
+        if not pw:
+            return None  # level on aggregate and the shoot-out isn't saved yet
+        champ = pw[-1]
+    return {"champion": champ, "runner_up": t2 if champ == t1 else t1,
+            "legs": legs, "aggregate": agg, "penalties": penalties}
