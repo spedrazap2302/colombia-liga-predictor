@@ -14,12 +14,12 @@ import streamlit as st
 from load_data import load_data
 from elo_model import build_ratings
 from predict_match import match_probabilities, scoreline_probabilities, expected_goals
-from standings import compute_standings, CURRENT_SEASON
+from standings import compute_standings, latest_season, next_season_label
 from simulate_season import run_monte_carlo, simulate_one_season_detailed, simulate_score, get_live_cuadrangular
 from team_home_advantage import compute_team_home_adjustments
 from altitude import altitude_boost
 from teams import crest_url, full_name
-from cuadrangular import GROUPS, SCHEDULE, remaining_games, group_table, simulate_rest
+from cuadrangular import GROUPS, SCHEDULE, remaining_games, group_table, simulate_rest, season_champion
 
 # Palette: Colombian-flag yellow for the leader / highlights, blue as the
 # default series colour, red for the away side. W/D/L form pills always carry
@@ -47,6 +47,25 @@ h1,h2,h3,.display{font-family:'Outfit','Inter',sans-serif !important;letter-spac
   border-radius:10px 10px 0 0;padding:.55rem 1rem;font-weight:600;transition:all .15s;}
 .stTabs [role="tab"]:hover{background:var(--panel2);color:var(--gold);}
 .stTabs [aria-selected="true"]{background:linear-gradient(180deg,#1d2b4a,#16223b);color:var(--gold)!important;}
+/* champion hero */
+.champ{position:relative;overflow:hidden;border-radius:20px;padding:1.8rem 1.8rem 1.5rem;margin-bottom:1rem;text-align:center;
+  background:radial-gradient(700px 260px at 50% -30%,rgba(245,197,24,.45),transparent 70%),
+             radial-gradient(900px 300px at 100% 120%,rgba(59,130,246,.22),transparent 60%),linear-gradient(135deg,#1a1a0f,#0b1226);
+  border:1px solid rgba(245,197,24,.6);box-shadow:0 0 40px rgba(245,197,24,.15);}
+.champ .flag{position:absolute;left:0;top:0;bottom:0;width:8px;background:linear-gradient(180deg,#fcd116 0 50%,#003893 50% 75%,#ce1126 75%);}
+.champ .ctag{font-family:'Outfit',sans-serif;font-weight:800;letter-spacing:.18em;color:var(--gold);font-size:.8rem;}
+.champ .crestwrap{margin:.7rem auto .4rem;width:max-content;filter:drop-shadow(0 0 18px rgba(245,197,24,.55));animation:float 3s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.champ h1{margin:.2rem 0 0;font-size:2.3rem;font-weight:800;color:var(--text);}
+.champ h1 span{color:var(--gold);}
+.champ .legs{display:flex;justify-content:center;gap:.6rem;flex-wrap:wrap;margin:.9rem 0 .3rem;}
+.champ .leg{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:.3rem .8rem;font-size:.85rem;display:flex;align-items:center;gap:.4rem;}
+.champ .leg b{font-family:'Outfit',sans-serif;color:var(--gold);}
+.champ p{margin:.35rem 0 0;color:var(--muted);font-size:.95rem;}
+.champ .next{display:inline-block;margin-top:.8rem;padding:.35rem .9rem;border-radius:999px;background:rgba(59,130,246,.14);border:1px solid rgba(59,130,246,.4);color:#a9c8ff;font-size:.85rem;font-weight:600;}
+.final.done .side.win b{color:var(--gold);}
+.final.done .side.lose{opacity:.6;}
+.final .score{white-space:nowrap;font-family:'Outfit',sans-serif;font-weight:800;font-size:1.6rem;color:var(--text);}
 /* hero */
 .hero{position:relative;overflow:hidden;border-radius:18px;padding:1.6rem 1.8rem 1.4rem;margin-bottom:1rem;
   background:radial-gradient(1200px 300px at 10% -40%,rgba(245,197,24,.25),transparent 60%),
@@ -199,6 +218,10 @@ def get_live_odds(file_mtime, fixed_items=()):
 
 
 played, upcoming = get_data(mtime)
+# The current season is whatever the latest result belongs to, so the app
+# rolls over to the new season by itself once its first game is in the data.
+CURRENT_SEASON = latest_season(played)
+champ = season_champion(played, CURRENT_SEASON)  # None until both legs of the final are in
 ratings, home_adjustments, rating_history = get_model(mtime)
 live = get_live_cuadrangular(played, upcoming, CURRENT_SEASON)
 season_teams = sorted(set(played.loc[played["season"] == CURRENT_SEASON, "home_team"])
@@ -211,7 +234,34 @@ title_pct = dict(zip(probabilities["team"], probabilities["title_probability_%"]
 # ----------------------------------------------------------------- hero + KPIs
 last_game = played["date"].max().strftime("%b %d, %Y")
 stage_txt = "Cuadrangulares semifinal groups in progress" if live else "Regular season in progress"
-st.html(f"""
+
+
+def leg_txt(leg):
+    h, a, hg, ag = leg
+    return f'<span class="leg">{crest(h, 20)}{escape(h)} <b>{hg}–{ag}</b> {escape(a)}{crest(a, 20)}</span>'
+
+
+if champ:
+    c, r = champ["champion"], champ["runner_up"]
+    agg = champ["aggregate"]
+    how = (f"{agg[c]}–{agg[r]} on aggregate, won on penalties" if champ["penalties"]
+           else f"{agg[c]}–{agg[r]} on aggregate")
+    nxt_season = next_season_label(CURRENT_SEASON)
+    nxt_txt = "next season" if nxt_season == "next season" else f"the {nxt_season} season"
+    st.html(f"""
+<div class="champ"><div class="flag"></div>
+  <div class="ctag">🏆 LIGA BETPLAY {escape(CURRENT_SEASON)} · CHAMPIONS 🏆</div>
+  <div class="crestwrap">{crest(c, 110)}</div>
+  <h1><span>{escape(full_name(c))}</span> are the champions of the league!</h1>
+  <p>They beat {escape(full_name(r))} in the final, {how}.</p>
+  <div class="legs">{"".join(leg_txt(l) for l in champ["legs"])}</div>
+  <div class="next">⏳ The season is over. New predictions begin when {nxt_txt} kicks off.</div>
+</div>""")
+    if not st.session_state.get("celebrated"):
+        st.session_state["celebrated"] = True
+        st.balloons()
+else:
+    st.html(f"""
 <div class="hero"><div class="flag"></div>
   <h1>⚽ Liga BetPlay <span>{CURRENT_SEASON}</span> Predictor</h1>
   <p>Elo ratings + a Poisson goals model, simulated 100,000 times to estimate who lifts the trophy. {stage_txt}.</p>
@@ -219,6 +269,18 @@ st.html(f"""
 </div>""")
 
 leader = probabilities.iloc[0]
+if champ:
+    c, r = champ["champion"], champ["runner_up"]
+    agg = champ["aggregate"]
+    kpis = [f"""<div class="card kpi"><div class="lbl">Champion</div><div class="row">{crest(c, 40)}
+      <div><div class="val">{escape(full_name(c))}</div><div class="sub">{CURRENT_SEASON} title</div></div><div class="big">🏆</div></div></div>""",
+            f"""<div class="card kpi"><div class="lbl">Runner-up</div><div class="row">{crest(r, 40)}
+      <div><div class="val">{escape(full_name(r))}</div><div class="sub">lost the final</div></div></div></div>""",
+            f"""<div class="card kpi"><div class="lbl">Final</div><div class="row">{crest(c, 32)}<span class="x" style="color:var(--gold);font-weight:800;font-family:Outfit,sans-serif;font-size:1.3rem;white-space:nowrap">{agg[c]}–{agg[r]}</span>{crest(r, 32)}
+      <div><div class="sub">{"aggregate · won on penalties" if champ["penalties"] else "aggregate over two legs"}</div></div></div></div>""",
+            f"""<div class="card kpi"><div class="lbl">Next season</div><div class="row"><div class="big" style="margin-left:0">⏳</div>
+      <div><div class="val" style="font-size:1rem">{escape(next_season_label(CURRENT_SEASON))}</div><div class="sub">predictions return at kick-off</div></div></div></div>"""]
+    st.html('<div class="kpis">' + "".join(kpis) + "</div>")
 kpis = [f"""<div class="card kpi"><div class="lbl">Title favourite</div><div class="row">{crest(leader['team'], 40)}
   <div><div class="val">{escape(full_name(leader['team']))}</div><div class="sub">to win the {CURRENT_SEASON} title</div></div>
   <div class="big">{leader['title_probability_%']:.0f}%</div></div></div>"""]
@@ -234,7 +296,8 @@ if live:
         when = SCHEDULE.get((h, a), ("", "Date TBC", ""))[1]
         kpis.append(f"""<div class="card kpi"><div class="lbl">Next match</div><div class="row">{crest(h, 32)}<span class="x" style="color:var(--muted);font-weight:800">vs</span>{crest(a, 32)}
           <div><div class="val" style="font-size:1rem">{escape(h)} – {escape(a)}</div><div class="sub">{escape(when)}</div></div></div></div>""")
-st.html('<div class="kpis">' + "".join(kpis) + "</div>")
+if not champ:
+    st.html('<div class="kpis">' + "".join(kpis) + "</div>")
 
 tabs = st.tabs(["🏟️ Cuadrangulares", "🏆 Title odds", "🔮 Match predictor", "📈 Elo ratings", "🎲 Simulate a season", "📋 Standings"])
 
@@ -269,10 +332,20 @@ with tabs[0]:
           <div class="x">VS</div>
           <div class="side">{crest(fb, 58)}<b>{escape(fb)}</b><span>{title_pct.get(fb, 0):.0f}% title</span></div></div>
           <div class="note">Most likely final today. Group winners meet home and away; the bars show each team's chance to get there.</div></div>"""
+        if champ:
+            c, r = champ["champion"], champ["runner_up"]
+            agg = champ["aggregate"]
+            legs_html = "".join(f'<div class="note" style="margin-top:.25rem">{escape(h)} {hg}–{ag} {escape(a)}</div>' for h, a, hg, ag in champ["legs"])
+            final_html = f"""<div class="final done"><div class="trophy">🏆</div><div class="t">GRAN FINAL · FULL TIME</div>
+              <div class="vs"><div class="side win">{crest(c, 58)}<b>{escape(c)}</b><span>Champions</span></div>
+              <div class="score">{agg[c]}–{agg[r]}</div>
+              <div class="side lose">{crest(r, 58)}<b>{escape(r)}</b><span>Runner-up</span></div></div>
+              {legs_html}<div class="note">{"Level on aggregate: " + escape(c) + " won on penalties." if champ["penalties"] else "Aggregate over two legs."}</div></div>"""
 
         st.html('<div class="section-title">The road to the final</div>'
-                '<div class="section-sub">Teams are in table order. The % is each team’s chance to win the group and reach the final, so a team with a game in hand or an easier last match can be more likely than the team above it. Hover for title odds.</div>'
-                f'<div class="bracket">{bracket_group("group_A")}{final_html}{bracket_group("group_B")}</div>')
+                + ('<div class="section-sub">Final group tables and the result of the final.</div>' if champ else
+                '<div class="section-sub">Teams are in table order. The % is each team’s chance to win the group and reach the final, so a team with a game in hand or an easier last match can be more likely than the team above it. Hover for title odds.</div>')
+                + f'<div class="bracket">{bracket_group("group_A")}{final_html}{bracket_group("group_B")}</div>')
 
         # ---- group tables
         st.html('<div class="section-title">Group tables</div><div class="section-sub">★ = group seed, who wins ties on points (the "punto invisible" from finishing 1st or 2nd in the regular season). Only the group winner reaches the final.</div>')
@@ -295,7 +368,7 @@ with tabs[0]:
 
         # ---- fixtures & results
         st.html('<div class="section-title">Matches</div>')
-        view = st.segmented_control("Show", ["Still to play", "Results"], default="Still to play", key="mview", label_visibility="collapsed")
+        view = st.segmented_control("Show", ["Still to play", "Results"], default="Results" if champ or not any(remaining_games(live[s_]) for s_ in GROUPS) else "Still to play", key="mview", label_visibility="collapsed")
         cards = []
         if view == "Results":
             for stage in GROUPS:
@@ -303,6 +376,12 @@ with tabs[0]:
                     row = played[(played["home_team"] == h) & (played["away_team"] == a) & (played["phase_type"] == "cuadrangular")].iloc[-1]
                     cards.append((row["date"], f"""<div class="card match played"><div class="meta"><span><b>Group {stage[-1]}</b> · {row['date']:%a %d %b}</span><span class="tag win">FT</span></div>
                       <div class="teams"><div class="tside">{crest(h, 44)}{escape(h)}</div><div class="score">{hg} – {ag}</div><div class="tside">{crest(a, 44)}{escape(a)}</div></div></div>"""))
+            finals = played[(played["season"] == CURRENT_SEASON) & (played["stage"] == "final")]
+            for i, row in enumerate(finals.sort_values("date").itertuples(), 1):
+                pw = row.penalty_winner if isinstance(getattr(row, "penalty_winner", None), str) else ""
+                tag = f"{escape(pw)} on pens" if pw else "FT"
+                cards.append((row.date, f"""<div class="card match played" style="border-color:rgba(245,197,24,.5)"><div class="meta"><span><b>🏆 Final · leg {i}</b> · {row.date:%a %d %b}</span><span class="tag win">{tag}</span></div>
+                  <div class="teams"><div class="tside">{crest(row.home_team, 44)}{escape(row.home_team)}</div><div class="score">{int(row.home_goals)} – {int(row.away_goals)}</div><div class="tside">{crest(row.away_team, 44)}{escape(row.away_team)}</div></div></div>"""))
             cards = [c for _, c in sorted(cards, key=lambda x: x[0], reverse=True)]
         else:
             order_ = list(SCHEDULE)
@@ -315,63 +394,69 @@ with tabs[0]:
                     cards.append(f"""<div class="card match"><div class="meta"><span><b>Group {stage[-1]}</b> · {escape(fecha)}</span><span>{escape(when)}</span></div>
                       <div class="teams"><div class="tside">{crest(h, 44)}{escape(h)}</div><div class="score vs">VS</div><div class="tside">{crest(a, 44)}{escape(a)}</div></div>
                       {prob_bar(hw, d, aw, h, a)}<div class="plegend" style="justify-content:center;margin-top:.35rem">📍 {escape(venue) or 'Venue TBC'}</div></div>""")
-        st.html('<div class="matches">' + "".join(cards) + "</div>" if cards else "<p>No matches.</p>")
+        st.html('<div class="matches">' + "".join(cards) + "</div>" if cards else
+                '<div class="section-sub">No group games left to play. Switch to Results to see them all.</div>')
 
         # ---- what-if simulator
-        st.html('<div class="section-title">🔮 What if…?</div><div class="section-sub">Pick results for the games still to play and see how the groups and the title odds change. Anything left on 🎲 is simulated by the model.</div>')
-        HOME_SCORES = ["1-0", "2-0", "2-1", "3-0", "3-1", "3-2", "4-0", "4-1"]
-        DRAW_SCORES = ["0-0", "1-1", "2-2", "3-3"]
-        fixed = {}
-        pending = sorted(((stage, g) for stage in GROUPS for g in remaining_games(live[stage])),
-                         key=lambda x: list(SCHEDULE).index(x[1]) if x[1] in SCHEDULE else 99)
-        cols = st.columns(2)
-        for i, (stage, (h, a)) in enumerate(pending):
-            with cols[i % 2].container(border=True):
-                fecha = SCHEDULE.get((h, a), ("",))[0]
-                st.markdown(f"**Group {stage[-1]}** · {fecha} &nbsp; {h} vs {a}")
-                pick = st.segmented_control("Result", ["🎲", f"{h} win", "Draw", f"{a} win"], default="🎲",
-                                            key=f"pick_{h}_{a}", label_visibility="collapsed")
-                if pick and pick != "🎲":
-                    if pick == "Draw":
-                        options = DRAW_SCORES
-                    elif pick.startswith(h):
-                        options = HOME_SCORES
-                    else:
-                        options = ["-".join(reversed(s.split("-"))) for s in HOME_SCORES]
-                    score = st.select_slider("Score", options=options, key=f"score_{h}_{a}_{pick}", label_visibility="collapsed")
-                    hg, ag = map(int, score.split("-"))
-                    fixed[(h, a)] = (hg, ag)
+        if any(remaining_games(live[s_]) for s_ in GROUPS):  # nothing to pick once the groups are over
+            st.html('<div class="section-title">🔮 What if…?</div><div class="section-sub">Pick results for the games still to play and see how the groups and the title odds change. Anything left on 🎲 is simulated by the model.</div>')
+            HOME_SCORES = ["1-0", "2-0", "2-1", "3-0", "3-1", "3-2", "4-0", "4-1"]
+            DRAW_SCORES = ["0-0", "1-1", "2-2", "3-3"]
+            fixed = {}
+            pending = sorted(((stage, g) for stage in GROUPS for g in remaining_games(live[stage])),
+                             key=lambda x: list(SCHEDULE).index(x[1]) if x[1] in SCHEDULE else 99)
+            cols = st.columns(2)
+            for i, (stage, (h, a)) in enumerate(pending):
+                with cols[i % 2].container(border=True):
+                    fecha = SCHEDULE.get((h, a), ("",))[0]
+                    st.markdown(f"**Group {stage[-1]}** · {fecha} &nbsp; {h} vs {a}")
+                    pick = st.segmented_control("Result", ["🎲", f"{h} win", "Draw", f"{a} win"], default="🎲",
+                                                key=f"pick_{h}_{a}", label_visibility="collapsed")
+                    if pick and pick != "🎲":
+                        if pick == "Draw":
+                            options = DRAW_SCORES
+                        elif pick.startswith(h):
+                            options = HOME_SCORES
+                        else:
+                            options = ["-".join(reversed(s.split("-"))) for s in HOME_SCORES]
+                        score = st.select_slider("Score", options=options, key=f"score_{h}_{a}_{pick}", label_visibility="collapsed")
+                        hg, ag = map(int, score.split("-"))
+                        fixed[(h, a)] = (hg, ag)
 
-        if fixed:
-            new = get_live_odds(mtime, tuple(sorted(fixed.items())))
-            extra = {stage: [(h, a, hg, ag) for (h, a), (hg, ag) in fixed.items() if h in live[stage]["teams"]] for stage in GROUPS}
-            c1, c2 = st.columns(2)
-            c1.html(table_html("group_A", extra["group_A"]))
-            c2.html(table_html("group_B", extra["group_B"]))
-            cmp = odds.merge(new, on=["team", "group"], suffixes=("_now", "_new"))
-            cmp["Δ final"] = cmp["final_%_new"] - cmp["final_%_now"]
-            cmp = cmp.sort_values(["group", "final_%_new"], ascending=[True, False])
-            cmp["Crest"] = cmp["team"].map(crest_url)
-            st.dataframe(
-                cmp[["Crest", "team", "group", "final_%_now", "final_%_new", "Δ final", "title_%_now", "title_%_new"]],
-                hide_index=True, width="stretch",
-                column_config={
-                    "Crest": st.column_config.ImageColumn("", width="small"),
-                    "team": "Team", "group": "Group",
-                    "final_%_now": st.column_config.ProgressColumn("Reach final now", format="%.0f%%", min_value=0, max_value=100),
-                    "final_%_new": st.column_config.ProgressColumn("Reach final with your picks", format="%.0f%%", min_value=0, max_value=100),
-                    "Δ final": st.column_config.NumberColumn("Change", format="%+.0f pp"),
-                    "title_%_now": st.column_config.NumberColumn("Title now", format="%.1f%%"),
-                    "title_%_new": st.column_config.NumberColumn("Title with your picks", format="%.1f%%"),
-                },
-            )
-        else:
-            st.caption("Pick at least one result above to see the updated tables.")
+            if fixed:
+                new = get_live_odds(mtime, tuple(sorted(fixed.items())))
+                extra = {stage: [(h, a, hg, ag) for (h, a), (hg, ag) in fixed.items() if h in live[stage]["teams"]] for stage in GROUPS}
+                c1, c2 = st.columns(2)
+                c1.html(table_html("group_A", extra["group_A"]))
+                c2.html(table_html("group_B", extra["group_B"]))
+                cmp = odds.merge(new, on=["team", "group"], suffixes=("_now", "_new"))
+                cmp["Δ final"] = cmp["final_%_new"] - cmp["final_%_now"]
+                cmp = cmp.sort_values(["group", "final_%_new"], ascending=[True, False])
+                cmp["Crest"] = cmp["team"].map(crest_url)
+                st.dataframe(
+                    cmp[["Crest", "team", "group", "final_%_now", "final_%_new", "Δ final", "title_%_now", "title_%_new"]],
+                    hide_index=True, width="stretch",
+                    column_config={
+                        "Crest": st.column_config.ImageColumn("", width="small"),
+                        "team": "Team", "group": "Group",
+                        "final_%_now": st.column_config.ProgressColumn("Reach final now", format="%.0f%%", min_value=0, max_value=100),
+                        "final_%_new": st.column_config.ProgressColumn("Reach final with your picks", format="%.0f%%", min_value=0, max_value=100),
+                        "Δ final": st.column_config.NumberColumn("Change", format="%+.0f pp"),
+                        "title_%_now": st.column_config.NumberColumn("Title now", format="%.1f%%"),
+                        "title_%_new": st.column_config.NumberColumn("Title with your picks", format="%.1f%%"),
+                    },
+                )
+            else:
+                st.caption("Pick at least one result above to see the updated tables.")
 
 # ================================================================= TITLE ODDS
 with tabs[1]:
-    st.html(f'<div class="section-title">Who wins the {CURRENT_SEASON} title?</div>'
-            '<div class="section-sub">Share of 100,000 simulated seasons each team won. Hover a bar for details.</div>')
+    if champ:
+        st.html(f'<div class="section-title">{escape(full_name(champ["champion"]))} won the {CURRENT_SEASON} title</div>'
+                f'<div class="section-sub">The season is over, so the odds are settled. New title odds appear when {escape(next_season_label(CURRENT_SEASON))} kicks off.</div>')
+    else:
+        st.html(f'<div class="section-title">Who wins the {CURRENT_SEASON} title?</div>'
+                '<div class="section-sub">Share of 100,000 simulated seasons each team won. Hover a bar for details.</div>')
     df = probabilities[probabilities["title_probability_%"] > 0].copy()
     df["crest"] = df["team"].map(crest_url)
     df["name"] = df["team"].map(full_name)

@@ -1,7 +1,29 @@
 import pandas as pd
 from load_data import load_data
 
-CURRENT_SEASON = "2026-II"
+
+
+def latest_season(played: pd.DataFrame) -> str:
+    """The season of the most recent game played. This is what the app treats
+    as the current season, so it moves on by itself the day the first game of
+    a new season is in the data (no one has to edit a constant)."""
+    return str(played.sort_values("date", kind="stable")["season"].iloc[-1])
+
+
+def next_season_label(season: str) -> str:
+    """'2026-II' -> '2027-I', '2027-I' -> '2027-II'. Anything else -> 'next season'."""
+    year, _, half = season.partition("-")
+    if not year.isdigit():
+        return "next season"
+    if half == "I":
+        return f"{year}-II"
+    return f"{int(year) + 1}-I"
+
+
+try:
+    CURRENT_SEASON = latest_season(load_data()[0])
+except Exception:  # data file not reachable from the working directory
+    CURRENT_SEASON = "2026-II"
 
 def compute_standings(played: pd.DataFrame, season=CURRENT_SEASON):
     # regular-season table only: cuadrangular and final games are a separate stage
